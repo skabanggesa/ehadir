@@ -206,7 +206,9 @@ function getTokenFromSAGE(){
   return incoming||sessionStorage.getItem("ehadir_sage_token")||"";
 }
 async function loadTeachers(){
-  const users=[];let pageToken="";
+  // 1. Baca profil guru aktif. Document ID teachers ialah e-mel guru.
+  const teachersByEmail=new Map();
+  let pageToken="";
   do{
     let url=`https://firestore.googleapis.com/v1/projects/${SAGE.projectId}/databases/(default)/documents/teachers?pageSize=500`;
     if(pageToken)url+="&pageToken="+encodeURIComponent(pageToken);
@@ -215,15 +217,50 @@ async function loadTeachers(){
     const data=await r.json();
     (data.documents||[]).forEach(doc=>{
       const d=decodeFields(doc.fields||{});
-      if(String(d.profileStatus||"active").toLowerCase()!=="active")return;
-      const raw=d.biometricData?.descriptors||d.descriptors||[];
-      const descriptors=Array.isArray(raw)?raw.map(item=>new Float32Array(item?.d||item?.descriptor||item)):[];
+      if(String(d.profileStatus||"").trim().toLowerCase()!=="active")return;
+      const email=String(doc.name.split("/").pop()||"").trim().toLowerCase();
       const name=String(d.fullName||d["NAMA GURU"]||d.NAMA||d.name||"").trim().toUpperCase();
-      if(name&&descriptors.length)users.push({id:doc.name.split("/").pop(),name,descriptors});
+      if(email&&name)teachersByEmail.set(email,{id:email,email,name,descriptors:[]});
     });
     pageToken=data.nextPageToken||"";
   }while(pageToken);
-  if(!users.length)throw new Error("Tiada data biometrik guru aktif ditemukan dalam koleksi teachers SAGE.");
+
+  // 2. Baca koleksi biometrik berasingan dan padankan melalui teacherEmail.
+  const biometricsByEmail=new Map();
+  pageToken="";
+  do{
+    let url=`https://firestore.googleapis.com/v1/projects/${SAGE.projectId}/databases/(default)/documents/teacher_biometrics?pageSize=500`;
+    if(pageToken)url+="&pageToken="+encodeURIComponent(pageToken);
+    const r=await fetch(url,{headers:{Authorization:"Bearer "+sageToken}});
+    if(!r.ok)throw new Error("Gagal membaca koleksi teacher_biometrics SAGE (HTTP "+r.status+").");
+    const data=await r.json();
+    (data.documents||[]).forEach(doc=>{
+      const d=decodeFields(doc.fields||{});
+      const email=String(d.teacherEmail||"").trim().toLowerCase();
+      if(!email||!Array.isArray(d.descriptors))return;
+      const list=d.descriptors
+        .map(item=>item?.d||item?.descriptor||item)
+        .filter(values=>Array.isArray(values)&&values.length===128)
+        .map(values=>new Float32Array(values));
+      if(!list.length)return;
+      if(!biometricsByEmail.has(email))biometricsByEmail.set(email,[]);
+      biometricsByEmail.get(email).push(...list);
+    });
+    pageToken=data.nextPageToken||"";
+  }while(pageToken);
+
+  // 3. Gabungkan hanya guru aktif yang mempunyai biometrik sah.
+  const users=[];
+  teachersByEmail.forEach(teacher=>{
+    const descriptors=biometricsByEmail.get(teacher.email)||[];
+    if(descriptors.length)users.push({...teacher,descriptors});
+  });
+
+  if(!users.length){
+    if(!teachersByEmail.size)throw new Error("Tiada profil guru aktif ditemukan dalam koleksi teachers SAGE.");
+    throw new Error("Profil guru aktif berjaya dibaca, tetapi tiada padanan biometrik ditemukan dalam teacher_biometrics. Semak teacherEmail dan descriptors.");
+  }
+  console.info(`eHadir: ${users.length} profil guru aktif dengan biometrik dimuatkan.`);
   return users;
 }
 async function loadGeofence(){
