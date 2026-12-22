@@ -33,6 +33,24 @@
         }
         #sleepOverlay img { width: 120px; animation: pulse 3s infinite ease-in-out; margin-bottom: 20px; }
         #sleepOverlay p { color: #94a3b8; font-size: 1.1rem; font-weight: 600; margin: 0; letter-spacing: 1px; }
+
+    :root { --primary:#101b35; --accent:#4f8df7; --success:#18a875; --bg:#eef2f8; --gold:#d8b45a; }
+    body { font-family:'Plus Jakarta Sans',sans-serif; background:radial-gradient(circle at top right,#dce8fb 0,#eef2f8 48%,#e8edf5 100%); }
+    .container { max-width:480px; padding:32px 26px 26px; border-radius:26px; border:1px solid #fff; box-shadow:0 24px 65px rgba(16,27,53,.13); position:relative; overflow:hidden; }
+    .container:before { content:""; position:absolute; left:0; right:0; top:0; height:6px; background:linear-gradient(90deg,var(--gold),#f0d994,var(--accent)); }
+    h1 { letter-spacing:.04em; }
+    .status-box { line-height:1.5; border-radius:14px; }
+    .status-box.good { background:#ecf9f3; border-color:#c8eddb; color:#147a54; }
+    .status-box.bad { background:#fff1f1; border-color:#f6d1d1; color:#b33d3d; }
+    .status-box.warn { background:#fff8e9; border-color:#f3e2b7; color:#906a18; }
+    video { border:3px solid #e9edf5; aspect-ratio:4/3; object-fit:cover; }
+    .brand-pill { display:inline-flex; align-items:center; gap:7px; padding:6px 11px; border-radius:999px; background:#f1f5fb; color:#62718a; font-size:.68rem; font-weight:800; margin-bottom:14px; }
+    .brand-pill:before { content:""; width:7px; height:7px; border-radius:50%; background:#18a875; }
+    #confirmModal { background:rgba(12,22,43,.97); }
+    #confirmName { color:#63d5a7 !important; }
+    #sleepOverlay { background:#080e1b; }
+    #sleepOverlay p { letter-spacing:.08em; }
+    @media(max-width:420px){ .container{padding:27px 18px 22px;border-radius:23px;} }
     </style>
 </head>
 <body>
@@ -56,334 +74,181 @@
         <button onclick="confirmMatch(false)" style="flex: 1; padding: 16px; background: #ef4444; color: white; border: none; border-radius: 12px; font-weight: bold; font-size: 1.1rem; cursor: pointer;">BUKAN SAYA</button>
     </div>
 </div>
-
-<div id="accessCodeModal" class="overlay" style="background: rgba(15, 23, 42, 0.98); z-index: 102;">
-    <h2 style="color: white; margin-bottom: 5px;">RALAT PENGECAMAN</h2>
-    <p style="color: #cbd5e1; margin-bottom: 20px; text-align: center; width: 80%;">Sistem gagal mengecam anda sebanyak 2 kali. Sila gunakan Kod Akses Individu.</p>
-    <input type="password" id="personalCodeInput" placeholder="Masukkan Kod Anda" style="width: 80%; max-width: 300px; padding: 15px; text-align: center; font-size: 1.2rem; border-radius: 12px; border: none; margin-bottom: 15px;">
-    <div style="display: flex; gap: 15px; width: 80%; max-width: 300px;">
-        <button onclick="submitAccessCode()" style="flex: 2; padding: 15px; background: var(--accent); color: white; border: none; border-radius: 12px; font-weight: bold; font-size: 1.1rem; cursor: pointer;">SAHKAN HADIR</button>
-        <button onclick="cancelAccessCode()" style="flex: 1; padding: 15px; background: #64748b; color: white; border: none; border-radius: 12px; font-weight: bold; font-size: 1rem; cursor: pointer;">BATAL</button>
-    </div>
-</div>
-
 <div class="container">
     <img src="ehadir.png" alt="Logo" class="logo">
     <h1>E-HADIR DIGITAL</h1>
-    <p style="font-size: 0.75rem; color: #64748b; margin-top: 5px; margin-bottom: 30px;">EDISI PINTAR V1.0</p>
+    <p style="font-size: 0.7rem; color: #64748b; margin-top: 5px; margin-bottom: 24px; letter-spacing: .16em; font-weight: 800;">SAGE 2.0 · SK ABANG GESA</p>
 
-    <div id="status" class="status-box">Memulakan sistem AI...</div>
-
-    <div id="pinSection" style="display:none;">
-        <input type="password" id="pinInput" placeholder="KOD PIN 6-DIGIT" maxlength="6" inputmode="numeric">
-        <button class="btn-main" onclick="verifyPin()">AKTIFKAN IMBASAN</button>
-    </div>
-
-    <video id="video" autoplay muted playsinline></video>
+    <div class="brand-pill" id="connectionLabel">MENYEDIAKAN SISTEM</div>
+    <div id="status" class="status-box">Mengesahkan sesi SAGE 2.0...</div>
+<video id="video" autoplay muted playsinline></video>
+    <p id="cameraLabel" style="display:none;font-size:.75rem;color:#718096;font-weight:600;">Kamera aktif · Imbasan wajah sedang berjalan</p>
 </div>
 
 <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    import { getFirestore, collection, addDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyD834R5Au1ksM0h-G0imluipJIN1br2g2g",
-      authDomain: "panitia-5be3a.firebaseapp.com",
-      projectId: "panitia-5be3a",
-      storageBucket: "panitia-5be3a.firebasestorage.app",
-      messagingSenderId: "814796521590",
-      appId: "1:814796521590:web:c0e31fa985401bcc571f57"
-    };
+// Projek SAGE: token, pengesahan identiti, akses modul dan data biometrik.
+const SAGE = { projectId:"portal-8368", apiKey:"AIzaSyCwh99Ui4KPXgC-W-CpCg-edYnHN3aVmrk", defaultRadius:200 };
+// Projek legacy: semua rekod kehadiran kekal ditulis di sini.
+const LEGACY_CONFIG = {
+  apiKey:"AIzaSyD834R5Au1ksM0h-G0imluipJIN1br2g2g",
+  authDomain:"panitia-5be3a.firebaseapp.com",
+  projectId:"panitia-5be3a",
+  storageBucket:"panitia-5be3a.firebasestorage.app",
+  messagingSenderId:"814796521590",
+  appId:"1:814796521590:web:c0e31fa985401bcc571f57"
+};
+const legacyApp=initializeApp(LEGACY_CONFIG,"eHadirLegacyWriter");
+const legacyDb=getFirestore(legacyApp);
+const MODEL_URL="https://raw.githubusercontent.com/vladmandic/face-api/master/model/";
+let sageToken="",sageUser=null,registeredUsers=[],geofence={configured:false,latitude:null,longitude:null,radius:200};
+let isProcessing=false,lastScanTime=0,pendingUser=null,sleepTimer,isSleeping=false;
+const SLEEP_TIMEOUT=10000;
+const beep=new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3");
+const $=id=>document.getElementById(id);
 
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
-    const DAILY_PIN = "123456"; 
-    const MODEL_URL = 'https://raw.githubusercontent.com/vladmandic/face-api/master/model/';
-    let registeredUsers = [];
-    let isProcessing = false;
-    let lastScanTime = 0;
-    let wrongMatchCount = 0;
-    let pendingName = "";
-    const beep = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
-    // --- PEMBOLEHUBAH & LOGIK SLEEP MODE ---
-    let sleepTimer;
-    let isSleeping = false;
-    const SLEEP_TIMEOUT = 10000; // 10 saat tanpa pergerakan
-
-    window.goToSleep = function() {
-        // Jangan tidur jika di skrin PIN atau sedang memproses wajah
-        if (document.getElementById('pinSection').style.display === "block" || isProcessing) return;
-        
-        isSleeping = true;
-        document.getElementById('sleepOverlay').style.display = "flex";
-    };
-
-    window.wakeUp = function() {
-        if (!isSleeping) return;
-        isSleeping = false;
-        document.getElementById('sleepOverlay').style.display = "none";
-        resetTimer(); // Mula kira 10 saat semula
-    };
-
-    function resetTimer() {
-        clearTimeout(sleepTimer);
-        // Hanya pasang pemasa jika sistem sudah aktif melepasi PIN
-        if (!isSleeping && document.getElementById('pinSection').style.display === "none") {
-            sleepTimer = setTimeout(goToSleep, SLEEP_TIMEOUT);
-        }
-    }
-
-    // Bangunkan sistem jika skrin disentuh
-    window.addEventListener('touchstart', () => { if(isSleeping) wakeUp(); else resetTimer(); });
-    window.addEventListener('click', () => { if(isSleeping) wakeUp(); else resetTimer(); });
-
-    async function initSystem() {
-        try {
-            await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
-            await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
-            await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
-            
-            const tempCanvas = document.createElement('canvas');
-            tempCanvas.width = 224; tempCanvas.height = 224;
-            await faceapi.detectSingleFace(tempCanvas, new faceapi.TinyFaceDetectorOptions());
-            
-            document.getElementById('status').innerText = "Sistem sedia. Masukkan PIN.";
-            document.getElementById('pinSection').style.display = "block";
-        } catch (e) {
-            document.getElementById('status').innerText = "Gagal memuatkan AI. Periksa internet.";
-        }
-    }
-    initSystem();
-
-    window.verifyPin = async function() {
-        if(document.getElementById('pinInput').value !== DAILY_PIN) {
-            alert("PIN Salah!"); return;
-        }
-
-        document.getElementById('pinSection').style.display = "none";
-        document.getElementById('status').innerText = "Memuatkan pangkalan data...";
-
-        try {
-            const snap = await getDocs(collection(db, "teachers"));
-            registeredUsers = snap.docs.map(doc => {
-                const data = doc.data();
-                // Skema master data SAGE: nama/jawatan/PIN menggunakan medan huruf besar.
-                const rawDescriptors = data.biometricData?.descriptors || data.descriptors || [];
-                const userDescs = Array.isArray(rawDescriptors)
-                    ? rawDescriptors.map(item => new Float32Array(item.d || item.descriptor || item))
-                    : [];
-                return {
-                    id: doc.id,
-                    name: String(data["NAMA GURU"] || data.NAMA || data.name || "").trim().toUpperCase(),
-                    descriptors: userDescs,
-                    accessCode: String(data["KATA LALUAN"] || data.accessCode || data.PIN || "").trim()
-                };
-            });
-            startCamera();
-        } catch (err) { 
-            alert("Ralat memuatkan data: " + err.message); 
-            console.error(err);
-        }
-    };
-
-    function startCamera() {
-        navigator.mediaDevices.getUserMedia({ 
-            video: { width: { ideal: 400 }, height: { ideal: 300 }, facingMode: "user" } 
-        })
-        .then(stream => {
-            const video = document.getElementById('video');
-            video.srcObject = stream;
-            video.style.display = "block";
-            
-            video.onloadedmetadata = () => {
-                video.play();
-                document.getElementById('status').innerText = "Kamera bersedia. Mula mengimbas...";
-                resetTimer();
-                requestAnimationFrame(scanLoop);
-            };
-        })
-        .catch(err => {
-            document.getElementById('status').innerText = "Ralat Kamera: " + err.message;
-        });
-    }
-
-   async function scanLoop(now) {
-        // Jika sedang simpan data (3.5 saat), teruskan putaran kamera tapi jangan scan muka dulu
-        if (isProcessing || isSleeping) {
-            requestAnimationFrame(scanLoop);
-            return;
-        }
-
-        if (!lastScanTime || now - lastScanTime >= 150) {
-            lastScanTime = now;
-            await doScan();
-        }
-        
-        // Panggil putaran ini berulang-ulang kali (jangan biarkan ia mati)
-        requestAnimationFrame(scanLoop);
-    }
-
-    async function doScan() {
-        const video = document.getElementById('video');
-        const statusBox = document.getElementById('status');
-        
-        try {
-            if (video.videoWidth === 0 || video.videoHeight === 0) return;
-
-            const detection = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.4 }))
-                .withFaceLandmarks()
-                .withFaceDescriptor();
-            
-            if (detection) {
-                resetTimer();
-                let bestMatchName = "Tidak Dikenali";
-                let lowestDist = 1.0;
-
-                for (let user of registeredUsers) {
-                    if (user.descriptors && user.descriptors.length > 0) {
-                        for (let savedDesc of user.descriptors) {
-                            const dist = faceapi.euclideanDistance(detection.descriptor, savedDesc);
-                            if (dist < lowestDist) {
-                                lowestDist = dist;
-                                bestMatchName = user.name;
-                            }
-                        }
-                    }
-                }
-
-                // Threshold ditetapkan pada 0.55 untuk toleransi cermin mata
-                if (lowestDist < 0.48) { 
-                    isProcessing = true; // Hentikan kamera sementara
-                    beep.play();
-                    pendingName = bestMatchName;
-                    
-                    // Buka popup pengesahan, BUKAN terus saveAttendance
-                    document.getElementById('confirmName').innerText = pendingName;
-                    document.getElementById('confirmModal').style.display = "flex";
-                    return; 
-                } else {
-                    statusBox.innerText = `Wajah dikesan! Tapi skor jauh: ${lowestDist.toFixed(2)}`;
-                    statusBox.style.color = "red";
-                }
-            } else {
-                statusBox.innerText = "Mencari wajah...";
-                statusBox.style.color = "#475569";
-            }
-        } catch (error) {
-            console.error("Ralat AI:", error);
-            statusBox.innerText = "Sistem AI Gagal. Sila semak Console.";
-            statusBox.style.color = "red";
-        }
-    }
-
-    async function saveAttendance(name) {
-        const now = new Date();
-        const todayStr = now.toLocaleDateString('en-CA');
-        const status = (now.getHours() > 7 || (now.getHours() === 7 && now.getMinutes() > 45)) ? "Lewat" : "Hadir";
-        const statusBox = document.getElementById('status'); 
-        
-        try {
-            const qAtt = query(collection(db, "teacher_attendance"), where("name", "==", name));
-            const querySnapshot = await getDocs(qAtt);
-            
-            let alreadyScanned = false;
-            let firstScannedTime = "";
-
-            querySnapshot.forEach((doc) => {
-                const data = doc.data();
-                const ts = data.timestamp?.toDate();
-                if (ts && ts.toLocaleDateString('en-CA') === todayStr) {
-                    alreadyScanned = true;
-                    firstScannedTime = ts.toLocaleTimeString(); 
-                }
-            });
-
-            const overlay = document.getElementById('overlay');
-            const overlayText = document.getElementById('overlayText');
-            const overlayIcon = document.getElementById('overlayIcon');
-
-            if (alreadyScanned) {
-                overlay.style.backgroundColor = "#f59e0b"; // Oren
-                overlayIcon.innerText = "ℹ️";
-                overlayText.innerHTML = `SUDAH DIREKODKAN<br>${name}<br><br><span style="font-size:1rem; opacity:0.9">Telah diimbas jam ${firstScannedTime}</span>`;
-            } else {
-                await addDoc(collection(db, "teacher_attendance"), { name: name, nama: name, status: status, timestamp: serverTimestamp(), source: "eHadir", projectId: "panitia-5be3a" });
-                overlay.style.backgroundColor = "#22c55e"; // Hijau
-                overlayIcon.innerText = "✅";
-                overlayText.innerHTML = `REKOD BERJAYA<br>${name}<br><br><span style="font-size:1rem; opacity:0.8">${status} pada ${now.toLocaleTimeString()}</span>`;
-            }
-
-            overlay.style.display = "flex";
-            
-            setTimeout(() => {
-                overlay.style.display = "none"; 
-                statusBox.innerText = "Mencari wajah..."; 
-                statusBox.style.color = "#475569";
-                isProcessing = false;
-                lastScanTime = 0; 
-            }, 3500);
-
-        } catch (e) {
-            console.error("Ralat DB:", e);
-            statusBox.innerText = "Ralat Rangkaian. Sila cuba lagi.";
-            statusBox.style.color = "red";
-            
-            setTimeout(() => {
-                statusBox.innerText = "Mencari wajah..."; 
-                statusBox.style.color = "#475569";
-                isProcessing = false;
-            }, 3000);
-        }
-    }
-
-    // -- LOGIK PENGESAHAN SANDARAN (FALLBACK) --
-
-    window.confirmMatch = function(isMatch) {
-        document.getElementById('confirmModal').style.display = "none";
-        
-        if (isMatch) {
-            // Jika cikgu tekan YA BETUL
-            wrongMatchCount = 0; // Reset amaran
-            saveAttendance(pendingName);
-        } else {
-            // Jika cikgu tekan BUKAN SAYA
-            wrongMatchCount++;
-            if (wrongMatchCount >= 2) {
-                // Jika sudah 2 kali ralat, buka modal PIN Individu
-                document.getElementById('accessCodeModal').style.display = "flex";
-                document.getElementById('personalCodeInput').value = ""; // Kosongkan input lama
-                document.getElementById('personalCodeInput').focus();
-            } else {
-                // Beri peluang imbas sekali lagi
-                alert("Sila imbas semula wajah anda dengan lebih jelas.");
-                setTimeout(() => { isProcessing = false; }, 1000); // Sambung kamera
-            }
-        }
-    };
-
-    window.submitAccessCode = function() {
-        const inputCode = document.getElementById('personalCodeInput').value.trim();
-        if (!inputCode) return alert("Sila masukkan kod!");
-
-        // Cari siapa pemilik kod akses tersebut di dalam data yang dimuat turun tadi
-        const foundUser = registeredUsers.find(u => u.accessCode === inputCode);
-
-        if (foundUser) {
-            document.getElementById('accessCodeModal').style.display = "none";
-            wrongMatchCount = 0; // Reset amaran
-            saveAttendance(foundUser.name); // Simpan atas nama sebenar mereka
-        } else {
-            alert("Kod Akses tidak sah! Sila cuba lagi.");
-            document.getElementById('personalCodeInput').value = "";
-        }
-    };
-
-    window.cancelAccessCode = function() {
-        document.getElementById('accessCodeModal').style.display = "none";
-        wrongMatchCount = 0;
-        isProcessing = false; // Mula imbas semula dari awal
-    };
+function setStatus(message,type="normal"){$("status").innerText=message;$("status").className="status-box"+(type==="good"?" good":type==="bad"?" bad":type==="warn"?" warn":"");}
+function setConnection(message){$("connectionLabel").innerText=message;}
+function decodeValue(v){
+  if(!v)return null;
+  if("stringValue" in v)return v.stringValue;
+  if("integerValue" in v)return Number(v.integerValue);
+  if("doubleValue" in v)return v.doubleValue;
+  if("booleanValue" in v)return v.booleanValue;
+  if("timestampValue" in v)return v.timestampValue;
+  if("nullValue" in v)return null;
+  if("arrayValue" in v)return(v.arrayValue.values||[]).map(decodeValue);
+  if("mapValue" in v)return decodeFields(v.mapValue.fields||{});
+  return null;
+}
+function decodeFields(fields){const out={};Object.keys(fields||{}).forEach(k=>out[k]=decodeValue(fields[k]));return out;}
+async function sageGet(path){
+  const url=`https://firestore.googleapis.com/v1/projects/${SAGE.projectId}/databases/(default)/documents/${path}`;
+  const r=await fetch(url,{headers:{Authorization:"Bearer "+sageToken}});
+  if(r.status===404)return null;
+  if(!r.ok)throw new Error(`Tidak dapat membaca ${path} daripada SAGE (HTTP ${r.status}). Semak akses Firestore portal-8368.`);
+  const data=await r.json();return decodeFields(data.fields||{});
+}
+async function validateSageToken(token){
+  const r=await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(SAGE.apiKey),{
+    method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:token})
+  });
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok||!data.users?.length)throw new Error("Sesi SAGE tidak sah atau telah tamat. Sila buka semula eHadir melalui SAGE 2.0.");
+  const fb=data.users[0],uid=fb.localId,email=String(fb.email||"").toLowerCase();
+  if(!uid||!email)throw new Error("Identiti akaun SAGE tidak lengkap.");
+  const access=await sageGet("user_access/"+encodeURIComponent(uid))||{};
+  const role=String(access.role||"").toLowerCase(),status=String(access.status||"").toLowerCase();
+  if(!["teacher","admin","super_admin"].includes(role))throw new Error("Peranan akaun tidak dibenarkan menggunakan eHadir.");
+  if(role!=="teacher"&&status!=="active")throw new Error("Akaun tidak aktif dalam SAGE.");
+  const teacher=await sageGet("teachers/"+encodeURIComponent(email));
+  if(role==="teacher"&&(!teacher||String(teacher.profileStatus||"").toLowerCase()!=="active"))throw new Error("Profil guru tidak aktif atau tidak ditemukan dalam SAGE.");
+  if(role==="teacher"){
+    const sys=await sageGet("teacher_system_access/"+encodeURIComponent(email))||{};
+    if(sys.systems?.ehadir!==true)throw new Error("Akses eHadir belum diberikan oleh Super Admin.");
+  }
+  sageUser={uid,email,name:teacher?.fullName||fb.displayName||email,role};
+}
+function getTokenFromSAGE(){
+  const params=new URLSearchParams(location.hash.replace(/^#/,""));
+  const incoming=params.get("sage_token");
+  if(incoming){sessionStorage.setItem("ehadir_sage_token",incoming);history.replaceState(null,document.title,location.pathname+location.search);}
+  return incoming||sessionStorage.getItem("ehadir_sage_token")||"";
+}
+async function loadTeachers(){
+  const users=[];let pageToken="";
+  do{
+    let url=`https://firestore.googleapis.com/v1/projects/${SAGE.projectId}/databases/(default)/documents/teachers?pageSize=500`;
+    if(pageToken)url+="&pageToken="+encodeURIComponent(pageToken);
+    const r=await fetch(url,{headers:{Authorization:"Bearer "+sageToken}});
+    if(!r.ok)throw new Error("Gagal membaca koleksi teachers SAGE (HTTP "+r.status+").");
+    const data=await r.json();
+    (data.documents||[]).forEach(doc=>{
+      const d=decodeFields(doc.fields||{});
+      if(String(d.profileStatus||"active").toLowerCase()!=="active")return;
+      const raw=d.biometricData?.descriptors||d.descriptors||[];
+      const descriptors=Array.isArray(raw)?raw.map(item=>new Float32Array(item?.d||item?.descriptor||item)):[];
+      const name=String(d.fullName||d["NAMA GURU"]||d.NAMA||d.name||"").trim().toUpperCase();
+      if(name&&descriptors.length)users.push({id:doc.name.split("/").pop(),name,descriptors});
+    });
+    pageToken=data.nextPageToken||"";
+  }while(pageToken);
+  if(!users.length)throw new Error("Tiada data biometrik guru aktif ditemukan dalam koleksi teachers SAGE.");
+  return users;
+}
+async function loadGeofence(){
+  const cfg=await sageGet("school_settings/profile")||{};
+  const lat=Number(cfg.latitude),lng=Number(cfg.longitude),radius=Number(cfg.geofenceRadius||SAGE.defaultRadius);
+  geofence={configured:Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180,latitude:Number.isFinite(lat)?lat:null,longitude:Number.isFinite(lng)?lng:null,radius:radius>0?radius:SAGE.defaultRadius};
+}
+function distanceMeters(a,b,c,d){const R=6371000,rad=x=>x*Math.PI/180,dl=rad(c-a),dn=rad(d-b),x=Math.sin(dl/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dn/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
+function getLocation(){return new Promise(resolve=>{if(!navigator.geolocation)return resolve(null);navigator.geolocation.getCurrentPosition(p=>resolve({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy||0,timestamp:new Date(p.timestamp).toISOString()}),()=>resolve(null),{enableHighAccuracy:true,timeout:8000,maximumAge:15000});});}
+async function checkGeofence(){
+  const location=await getLocation();
+  if(!location)return{location:null,locationStatus:"unavailable",geofenceStatus:"unavailable",distanceMeters:null};
+  if(!geofence.configured)throw new Error("Koordinat sekolah belum ditetapkan dalam SAGE (school_settings/profile). Kehadiran tidak direkodkan kerana lokasi tidak dapat disahkan.");
+  const distance=distanceMeters(location.latitude,location.longitude,geofence.latitude,geofence.longitude);
+  if(distance>geofence.radius)throw new Error("Lokasi di luar kawasan sekolah. Jarak anggaran "+Math.round(distance)+" meter; had dibenarkan "+geofence.radius+" meter.");
+  return{location,locationStatus:"available",geofenceStatus:"inside",distanceMeters:Math.round(distance)};
+}
+function waitForFaceApi(){return new Promise((resolve,reject)=>{const start=Date.now(),timer=setInterval(()=>{if(window.faceapi){clearInterval(timer);resolve();}else if(Date.now()-start>15000){clearInterval(timer);reject(new Error("Pustaka AI wajah gagal dimuatkan. Periksa internet."));}},100);});}
+async function initSystem(){
+  try{
+    setConnection("PENGESAHAN SAGE");setStatus("Mengesahkan token dan kebenaran SAGE 2.0...");
+    sageToken=getTokenFromSAGE();if(!sageToken)throw new Error("Token SAGE tidak diterima. Sila buka eHadir melalui portal SAGE 2.0.");
+    await validateSageToken(sageToken);
+    setStatus("Akses disahkan. Memuatkan data guru dan lokasi sekolah...");
+    const results=await Promise.all([loadTeachers(),loadGeofence()]);registeredUsers=results[0];
+    await waitForFaceApi();
+    await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+    await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+    await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+    const testCanvas=document.createElement("canvas");testCanvas.width=224;testCanvas.height=224;
+    await faceapi.detectSingleFace(testCanvas,new faceapi.TinyFaceDetectorOptions());
+    setConnection("AKSES DISAHKAN");setStatus("Sistem sedia. Kamera akan diaktifkan.","good");startCamera();
+  }catch(e){console.error(e);setConnection("AKSES TIDAK SAH");setStatus(e.message||"Sistem gagal dimulakan.","bad");}
+}
+function startCamera(){navigator.mediaDevices.getUserMedia({video:{width:{ideal:400},height:{ideal:300},facingMode:"user"}}).then(stream=>{
+  const video=$("video");video.srcObject=stream;video.style.display="block";$("cameraLabel").style.display="block";
+  video.onloadedmetadata=()=>{video.play();setStatus("Kamera bersedia. Sila pandang ke arah kamera.","good");resetTimer();requestAnimationFrame(scanLoop);};
+}).catch(e=>setStatus("Ralat kamera: "+e.message,"bad"));}
+async function scanLoop(now){if(isProcessing||isSleeping){requestAnimationFrame(scanLoop);return;}if(!lastScanTime||now-lastScanTime>=150){lastScanTime=now;await doScan();}requestAnimationFrame(scanLoop);}
+async function doScan(){
+  const video=$("video");try{
+    if(!video.videoWidth||!video.videoHeight)return;
+    const detection=await faceapi.detectSingleFace(video,new faceapi.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:.4})).withFaceLandmarks().withFaceDescriptor();
+    if(!detection){setStatus("Mencari wajah...");return;}resetTimer();
+    let bestUser=null,lowestDist=1;
+    for(const user of registeredUsers)for(const saved of user.descriptors||[]){if(saved.length!==detection.descriptor.length)continue;const dist=faceapi.euclideanDistance(detection.descriptor,saved);if(dist<lowestDist){lowestDist=dist;bestUser=user;}}
+    if(bestUser&&lowestDist<.48){isProcessing=true;beep.currentTime=0;beep.play().catch(()=>{});pendingUser=bestUser;$("confirmName").innerText=bestUser.name;$("confirmModal").style.display="flex";}
+    else setStatus("Wajah dikesan tetapi tidak sepadan. Cuba imbas semula.","warn");
+  }catch(e){console.error("Ralat AI:",e);setStatus("Sistem AI gagal. Sila semak sambungan internet.","bad");}
+}
+async function saveAttendance(user){
+  try{
+    setStatus("Menyemak lokasi dan merekodkan kehadiran...");
+    const geo=await checkGeofence(),now=new Date(),today=now.toLocaleDateString("en-CA");
+    const status=(now.getHours()>7||(now.getHours()===7&&now.getMinutes()>45))?"Lewat":"Hadir";
+    const qAtt=query(collection(legacyDb,"teacher_attendance"),where("name","==",user.name));
+    const snap=await getDocs(qAtt);let duplicate=false,firstTime="";
+    snap.forEach(d=>{const ts=d.data().timestamp?.toDate?.();if(ts&&ts.toLocaleDateString("en-CA")==today){duplicate=true;firstTime=ts.toLocaleTimeString();}});
+    if(duplicate){showResult("ℹ️",`SUDAH DIREKODKAN<br>${user.name}<br><br><span style="font-size:1rem">Imbasan pertama: ${firstTime}</span>`,"#d99a25");return;}
+    const record={name:user.name,nama:user.name,status,timestamp:serverTimestamp(),source:"eHadir",projectId:"panitia-5be3a",teacherId:user.id,teacherUid:sageUser.uid,teacherEmail:sageUser.email,locationStatus:geo.locationStatus,geofenceStatus:geo.geofenceStatus};
+    if(geo.location){record.latitude=geo.location.latitude;record.longitude=geo.location.longitude;record.accuracy=geo.location.accuracy;record.locationTimestamp=geo.location.timestamp;record.distanceMeters=geo.distanceMeters;record.geofenceRadius=geofence.radius;}
+    await addDoc(collection(legacyDb,"teacher_attendance"),record);
+    showResult("✅",`REKOD BERJAYA<br>${user.name}<br><br><span style="font-size:1rem">${status} · ${now.toLocaleTimeString()}<br>${geo.location?"Lokasi dalam kawasan sekolah":"Lokasi tidak tersedia"}</span>`,"#159b6e");
+  }catch(e){console.error("Ralat DB:",e);showResult("⚠️",e.message||"Rekod kehadiran gagal disimpan.","#c94c55");}
+}
+function showResult(icon,message,color){$("overlayIcon").innerText=icon;$("overlayText").innerHTML=message;$("overlay").style.backgroundColor=color;$("overlay").style.display="flex";setTimeout(()=>{$("overlay").style.display="none";setStatus("Kamera bersedia. Sila pandang ke arah kamera.","good");isProcessing=false;lastScanTime=0;pendingUser=null;},4000);}
+window.confirmMatch=function(match){$("confirmModal").style.display="none";if(match&&pendingUser)saveAttendance(pendingUser);else{setStatus("Sila imbas semula wajah anda.","warn");setTimeout(()=>{isProcessing=false;pendingUser=null;},900);}};
+window.goToSleep=function(){if(isProcessing)return;isSleeping=true;$("sleepOverlay").style.display="flex";};
+window.wakeUp=function(){if(!isSleeping)return;isSleeping=false;$("sleepOverlay").style.display="none";resetTimer();};
+function resetTimer(){clearTimeout(sleepTimer);if(!isSleeping&&!isProcessing&&$("video").style.display==="block")sleepTimer=setTimeout(window.goToSleep,SLEEP_TIMEOUT);}
+window.addEventListener("touchstart",()=>{if(isSleeping)window.wakeUp();else resetTimer();});
+window.addEventListener("click",()=>{if(isSleeping)window.wakeUp();else resetTimer();});
+initSystem();
 </script>
 </body>
 </html>
