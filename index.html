@@ -181,15 +181,13 @@ async function validateSageToken(token){
     role="teacher";
   }
 
-  // SAGE memaparkan sistem berdasarkan teacher_system_access/{email}.
-  // eHadir hanya boleh dibuka jika systems.ehadir ditetapkan true.
+  // Super Admin yang aktif dalam user_access diberi akses terus.
+  // Admin dan guru kekal tertakluk kepada teacher_system_access/{email}.
   if(role!=="super_admin"){
     const sys=await sageGet("teacher_system_access/"+encodeURIComponent(email));
     if(sys?.systems?.ehadir!==true){
       throw new Error("Akses eHadir belum diberikan kepada akaun ini dalam Pengurusan Akses Sistem SAGE.");
     }
-  }else{
-    throw new Error("Akses eHadir tidak diberikan kepada peranan Super Admin melalui portal SAGE.");
   }
 
   sageUser={
