@@ -90,10 +90,9 @@
 </div>
 
 <div id="pinModal" class="modal-overlay">
-    <div class="modal-content" style="width: 340px;">
-        <h3 id="modalTitle" style="margin:0 0 10px 0;">Sahkan Tindakan</h3>
-        <p id="modalDesc" style="font-size: 0.8rem; color: #64748b; margin-bottom: 15px;"></p>
-        
+    <div class="modal-content" style="width:380px; max-width:92vw;">
+        <h3 id="modalTitle" style="margin:0 0 10px 0;">Pengesahan Super Admin</h3>
+        <p id="modalDesc" style="font-size:0.8rem; color:#64748b; margin-bottom:15px;">Sahkan akaun Firebase sebelum meneruskan tindakan.</p>
         <div id="manualOptions" style="display:none;">
             <select id="statusSelect" class="login-input">
                 <option value="Hadir (Manual)">Hadir Manual</option>
@@ -101,21 +100,33 @@
                 <option value="Cuti Sakit (MC)">Cuti Sakit (MC)</option>
                 <option value="Cuti Rehat (CRK)">Cuti Rehat (CRK)</option>
             </select>
-            
-            <div style="margin-top: 10px; text-align: left;">
-                <label style="font-size: 0.8rem; color: #64748b; font-weight: 700;">Tetapkan Masa:</label>
-                <input type="time" id="manualTimeInput" class="login-input" style="margin-top: 5px;">
+            <div style="margin-top:10px;text-align:left;">
+                <label style="font-size:.8rem;color:#64748b;font-weight:700;">Tetapkan Masa:</label>
+                <input type="time" id="manualTimeInput" class="login-input" style="margin-top:5px;">
             </div>
         </div>
-
-        <input type="password" id="manualPinInput" class="login-input" placeholder="Kod PIN" maxlength="4" style="text-align: center; font-size: 1.5rem; letter-spacing: 5px;">
-        <div style="display: flex; gap: 10px; margin-top: 20px;">
-            <button onclick="closeModal('pinModal')" class="btn btn-outline" style="flex:1;">Batal</button>
-            <button id="pinSubmitBtn" class="btn btn-save" style="flex:1;">Sahkan</button>
+        <div id="editStatusOptions" style="display:none;">
+            <label style="font-size:.8rem;color:#64748b;font-weight:700;">Status baharu:</label>
+            <select id="editStatusSelect" class="login-input">
+                <option value="Hadir">Hadir</option>
+                <option value="Hadir (Lewat)">Hadir (Lewat)</option>
+                <option value="Hadir (Manual)">Hadir (Manual)</option>
+                <option value="Kursus/Tugas Luar">Kursus/Tugas Luar</option>
+                <option value="Cuti Sakit (MC)">Cuti Sakit (MC)</option>
+                <option value="Cuti Rehat (CRK)">Cuti Rehat (CRK)</option>
+            </select>
         </div>
+        <label style="display:block;text-align:left;font-size:.75rem;font-weight:700;color:#64748b;">E-MEL SUPER ADMIN</label>
+        <input type="email" id="adminAuthEmail" class="login-input" autocomplete="username" placeholder="E-mel Firebase">
+        <label style="display:block;text-align:left;font-size:.75rem;font-weight:700;color:#64748b;">KATA LALUAN</label>
+        <input type="password" id="adminAuthPassword" class="login-input" autocomplete="current-password" placeholder="Kata laluan Firebase">
+        <div style="display:flex;gap:10px;margin-top:15px;">
+            <button onclick="closeModal('pinModal')" class="btn btn-outline" style="flex:1;">Batal</button>
+            <button id="pinSubmitBtn" class="btn btn-save" style="flex:1;">Sahkan & Teruskan</button>
+        </div>
+        <p id="adminAuthMessage" style="font-size:.75rem;color:var(--danger);margin:12px 0 0;text-align:center;"></p>
     </div>
 </div>
-
 <div id="calendarModal" class="modal-overlay">
     <div class="modal-content" style="width: 450px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
@@ -134,15 +145,9 @@
     </div>
 </div>
 
-<div id="loginSection">
-    <img src="ehadir.png" alt="Logo" style="width:60px; margin-bottom:20px;">
-    <h2>Pentadbir Sistem</h2>
-    <input type="email" id="loginEmail" class="login-input" placeholder="Emel Admin">
-    <input type="password" id="loginPass" class="login-input" placeholder="Kata Laluan">
-    <button onclick="handleLogin()" class="btn btn-save" style="margin-top:10px;">LOG MASUK</button>
-</div>
 
-<div id="adminContent" style="display:none;">
+<div id="adminContent">
+    <div style="margin:14px 5% 0;padding:12px 16px;border-radius:12px;background:#fff7ed;color:#9a3412;font-size:.78rem;border:1px solid #fed7aa;"><b>Mod pengurusan:</b> Pengesahan Super Admin diminta setiap kali tindakan manual, ubah status atau padam rekod dilakukan.</div>
     <div class="header">
         <div style="display:flex; align-items:center; gap:12px;">
             <img src="ehadir.png" alt="Logo" style="width:35px;">
@@ -150,7 +155,7 @@
         </div>
         <div style="display:flex; gap:10px;">
             <button onclick="toggleTheme()" class="btn btn-outline">🌓</button>
-            <button onclick="handleLogout()" class="btn btn-outline" style="color:var(--danger)">Keluar</button>
+            
         </div>
     </div>
 
@@ -213,8 +218,8 @@
 
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, deleteDoc, doc, getDocs, where, updateDoc, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
-    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, deleteDoc, doc, getDoc, getDocs, where, updateDoc, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 const firebaseConfig = {
       apiKey: "AIzaSyD834R5Au1ksM0h-G0imluipJIN1br2g2g",
@@ -228,7 +233,6 @@ const firebaseConfig = {
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const auth = getAuth(app);
-    const ADMIN_PIN = "1234";
 
     let allUsers = [];
     let currentAttendance = {}; 
@@ -386,16 +390,13 @@ function checkIsLate(timeStr, role) {
                 <tr>
                     <td>
                         <div style="font-weight:700; color:var(--text); cursor:pointer;" onclick="openIndividualCalendar('${safeName}')">${user.name}</div>
-                        <span class="role-badge" onclick="changeUserRole('${user.id}', '${safeName}', '${roleDisplay}')" title="Klik untuk tukar jawatan">${roleDisplay}</span>
+                        <span class="role-badge" style="cursor:default;">${roleDisplay}</span>
                     </td>
                     <td>${masaHTML}</td>
                     <td>${statusHTML}</td>
                     <td style="text-align:right;">
-                        <button onclick="openManualModal('${safeName}')" class="btn btn-outline" style="padding:5px 10px; font-size:0.6rem;">Edit</button>
-                        
-                        <button onclick="resetKehadiranBaris('${safeName}')" style="background:none; border:none; cursor:pointer; margin-left:10px; font-size: 1rem;" title="Padam/Reset Kehadiran Hari Ini Sahaja">🔄</button>
-                        
-                        <button onclick="confirmDeleteUser('${user.id}', '${safeName}')" style="background:none; border:none; color:var(--danger); cursor:pointer; margin-left:10px; font-size: 1rem;" title="Padam Keseluruhan Akaun">🗑️</button>
+                        <button onclick="openManualModal('${safeName}')" class="btn btn-outline" style="padding:5px 10px; font-size:0.65rem;">+ Manual</button>
+                        ${record ? `<button onclick="openEditStatusModal('${record.id}', '${safeName}', '${encodeURIComponent(record.status || 'Hadir')}')" class="btn btn-outline" style="padding:5px 10px;font-size:.65rem;margin-left:4px;">Status</button><button onclick="deleteAttendanceRecord('${record.id}', '${safeName}')" style="background:none;border:none;color:var(--danger);cursor:pointer;margin-left:7px;font-size:1rem" title="Padam rekod kehadiran">🗑️</button>` : ''}
                     </td>
                 </tr>`;
         });
@@ -406,49 +407,6 @@ function checkIsLate(timeStr, role) {
         document.getElementById('statAbsent').innerText = tableUsers.length - countHadir;
     };
     
-    window.resetKehadiranBaris = async (namaGuru) => {
-        if (!confirm(`AMARAN:\nAdakah anda mahu memadam rekod kehadiran untuk [ ${namaGuru} ] pada tarikh yang sedang dipaparkan?`)) return;
-        
-        const pin = prompt("Sila masukkan PIN Admin untuk meneruskan:");
-        if (pin !== ADMIN_PIN) return alert("PIN SALAH! Tindakan dibatalkan.");
-
-        const selectedDate = document.getElementById('dateFilter').value;
-        const startDate = new Date(selectedDate); startDate.setHours(0,0,0,0);
-        const endDate = new Date(selectedDate); endDate.setHours(23,59,59,999);
-
-        try {
-            const q = query(
-                collection(db, "teacher_attendance"), 
-                where("timestamp", ">=", Timestamp.fromDate(startDate)), 
-                where("timestamp", "<=", Timestamp.fromDate(endDate)),
-                where("name", "==", namaGuru)
-            );
-            
-            const snap = await getDocs(q);
-            
-            if (snap.empty) {
-                return alert(`Tiada rekod kehadiran dijumpai untuk ${namaGuru} pada tarikh ini.`);
-            }
-
-            let count = 0;
-            const deletes = [];
-            snap.forEach(d => { 
-                deletes.push(deleteDoc(doc(db, "teacher_attendance", d.id))); 
-                count++; 
-            });
-            
-            await Promise.all(deletes);
-            alert(`Berjaya! Rekod kehadiran ${namaGuru} telah di-reset.`);
-            
-            // Tidak perlu panggil updateDashboard() secara manual
-            // kerana onSnapshot (real-time listener) dalam kod cikgu akan update secara automatik!
-            
-        } catch (error) {
-            console.error("Ralat memadam rekod:", error);
-            alert("Ralat berlaku: " + error.message);
-        }
-    };
-
 // ==========================================
     //  NEW: ANALYSIS FUNCTIONS (UPDATED)
     // ==========================================
@@ -612,83 +570,103 @@ function checkIsLate(timeStr, role) {
         window.print();
     };
 
-    // ==========================================
-    //  EXISTING FUNCTIONS (UNCHANGED)
-    // ==========================================
+    // Operasi pengurusan memerlukan pengesahan Firebase Authentication setiap kali.
+    let pendingAdminOperation = null;
 
-    window.changeUserRole = async (id, name, currentRole) => {
-        const newRole = currentRole === "GURU" ? "AKP" : "GURU";
-        if(confirm(`Tukar jawatan ${name} daripada ${currentRole} kepada ${newRole}?`)) {
-            try { await updateDoc(doc(db, "teachers", id), { PERANAN: newRole }); alert("Jawatan berjaya dikemaskini."); }
-            catch(e) { alert("Ralat mengemaskini jawatan: " + e.message); }
+    async function withSuperAdminAuth(operation) {
+        const email = document.getElementById('adminAuthEmail').value.trim();
+        const password = document.getElementById('adminAuthPassword').value;
+        const message = document.getElementById('adminAuthMessage');
+        message.textContent = '';
+        if (!email || !password) { message.textContent = 'Masukkan e-mel dan kata laluan.'; return; }
+        const button = document.getElementById('pinSubmitBtn');
+        button.disabled = true; button.textContent = 'Mengesahkan...';
+        let signedInUser = null;
+        try {
+            const credential = await signInWithEmailAndPassword(auth, email, password);
+            signedInUser = credential.user;
+            if (signedInUser.uid !== 'D8GZldakKoV8wB6PJSL7vOTnlmy1') {
+                throw new Error('Akaun ini bukan UID Super Admin eHADIR yang dibenarkan.');
+            }
+            const adminSnap = await getDoc(doc(db, 'ehadir_admins', signedInUser.uid));
+            if (!adminSnap.exists()) throw new Error('Rekod ehadir_admins untuk UID ini belum didaftarkan.');
+            const adminData = adminSnap.data();
+            if (String(adminData.role || '').toLowerCase() !== 'super_admin' || String(adminData.status || '').toLowerCase() !== 'active') {
+                throw new Error('Akaun tidak mempunyai peranan Super Admin aktif.');
+            }
+            await operation(signedInUser);
+            document.getElementById('pinModal').style.display = 'none';
+            document.getElementById('adminAuthPassword').value = '';
+            document.getElementById('adminAuthMessage').textContent = '';
+        } catch (error) {
+            console.error('Pengesahan/tindakan admin gagal:', error);
+            message.textContent = error.message || 'Pengesahan gagal.';
+        } finally {
+            try { if (auth.currentUser) await signOut(auth); } catch (e) { console.warn(e); }
+            button.disabled = false; button.textContent = 'Sahkan & Teruskan';
         }
-    };
+    }
 
-// Pendaftaran guru dan biometrik telah dipindahkan ke modul SAGE "Kemaskini Data Guru".
+    function openAdminAuthModal(title, description, operation, mode = '') {
+        pendingAdminOperation = operation;
+        document.getElementById('modalTitle').innerText = title;
+        document.getElementById('modalDesc').innerText = description;
+        document.getElementById('manualOptions').style.display = mode === 'manual' ? 'block' : 'none';
+        document.getElementById('editStatusOptions').style.display = mode === 'edit' ? 'block' : 'none';
+        document.getElementById('adminAuthEmail').value = '';
+        document.getElementById('adminAuthPassword').value = '';
+        document.getElementById('adminAuthMessage').textContent = '';
+        document.getElementById('pinModal').style.display = 'flex';
+        document.getElementById('pinSubmitBtn').onclick = () => withSuperAdminAuth(pendingAdminOperation);
+    }
 
-    window.clearAllAttendanceToday = async () => {
-        if (!confirm("AMARAN: Padam SEMUA rekod kehadiran untuk tarikh yang dipilih?")) return;
-        const pin = prompt("Sila masukkan PIN Admin untuk pengesahan:");
-        if (pin !== ADMIN_PIN) return alert("PIN SALAH!");
-
-        const selectedDate = document.getElementById('dateFilter').value;
-        const startDate = new Date(selectedDate); startDate.setHours(0,0,0,0);
-        const endDate = new Date(selectedDate); endDate.setHours(23,59,59,999);
-
-        const q = query(collection(db, "teacher_attendance"), where("timestamp", ">=", Timestamp.fromDate(startDate)), where("timestamp", "<=", Timestamp.fromDate(endDate)));
-        const snap = await getDocs(q);
-        
-        let count = 0;
-        const deletes = [];
-        snap.forEach(d => { deletes.push(deleteDoc(doc(db, "teacher_attendance", d.id))); count++; });
-        
-        await Promise.all(deletes);
-        alert(`Berjaya memadam ${count} rekod.`);
+    window.clearAllAttendanceToday = () => {
+        if (!confirm('AMARAN: Padam SEMUA rekod kehadiran untuk tarikh yang dipilih?')) return;
+        openAdminAuthModal('Padam Semua Rekod', 'Sahkan akaun Super Admin untuk memadam semua rekod pada tarikh dipilih.', async () => {
+            const selectedDate = document.getElementById('dateFilter').value;
+            const startDate = new Date(selectedDate); startDate.setHours(0,0,0,0);
+            const endDate = new Date(selectedDate); endDate.setHours(23,59,59,999);
+            const q = query(collection(db, 'teacher_attendance'), where('timestamp', '>=', Timestamp.fromDate(startDate)), where('timestamp', '<=', Timestamp.fromDate(endDate)));
+            const snap = await getDocs(q);
+            await Promise.all(snap.docs.map(d => deleteDoc(doc(db, 'teacher_attendance', d.id))));
+            alert(`Berjaya memadam ${snap.size} rekod.`);
+        });
     };
 
     window.openManualModal = (name) => {
-        document.getElementById('modalTitle').innerText = "Edit Manual: " + name;
-        document.getElementById('manualOptions').style.display = 'block';
-        document.getElementById('pinModal').style.display = 'flex';
-        document.getElementById('manualPinInput').value = "";
+        document.getElementById('statusSelect').value = 'Hadir (Manual)';
         const now = new Date();
         document.getElementById('manualTimeInput').value = now.toTimeString().split(' ')[0].substring(0, 5);
-        document.getElementById('pinSubmitBtn').onclick = () => submitManual(name);
+        openAdminAuthModal('Kehadiran Manual: ' + name, 'Sahkan akaun Super Admin untuk menambah rekod kehadiran manual.', async () => {
+            const statusSelect = document.getElementById('statusSelect').value;
+            const filterDateVal = document.getElementById('dateFilter').value;
+            const timeVal = document.getElementById('manualTimeInput').value;
+            if (!timeVal) throw new Error('Sila tetapkan masa.');
+            let status = statusSelect;
+            const userObj = allUsers.find(u => u.name === name);
+            if (status === 'Hadir (Manual)' && checkIsLate(timeVal, userObj ? userObj.role : 'Guru')) status = 'Hadir (Lewat)';
+            const finalDate = new Date(`${filterDateVal}T${timeVal}:00`);
+            await addDoc(collection(db, 'teacher_attendance'), { name: name.toUpperCase(), status, timestamp: Timestamp.fromDate(finalDate), source: 'eHadir_manual', updatedBy: auth.currentUser?.uid || 'super_admin', updatedAt: serverTimestamp() });
+            alert(`Rekod disimpan: ${status}`);
+        }, 'manual');
     };
 
-    async function submitManual(name) {
-        if (document.getElementById('manualPinInput').value !== ADMIN_PIN) return alert("PIN SALAH!");
-        let status = document.getElementById('statusSelect').value;
-        const filterDateVal = document.getElementById('dateFilter').value; 
-        const timeVal = document.getElementById('manualTimeInput').value;
+    window.openEditStatusModal = (recordId, name, currentStatusEncoded) => {
+        const currentStatus = decodeURIComponent(currentStatusEncoded || 'Hadir');
+        document.getElementById('editStatusSelect').value = currentStatus || 'Hadir';
+        openAdminAuthModal('Ubah Status: ' + name, 'Sahkan akaun Super Admin untuk mengemas kini status rekod ini.', async (admin) => {
+            const newStatus = document.getElementById('editStatusSelect').value;
+            await updateDoc(doc(db, 'teacher_attendance', recordId), { status: newStatus, updatedBy: admin.uid, updatedAt: serverTimestamp() });
+            alert('Status kehadiran berjaya dikemas kini.');
+        }, 'edit');
+    };
 
-        if (!timeVal) return alert("Sila tetapkan masa!");
-        const userObj = allUsers.find(u => u.name === name);
-        const userRole = userObj ? userObj.role : "Guru";
-
-        if (status === "Hadir (Manual)") {
-            if (checkIsLate(timeVal, userRole)) status = "Hadir (Lewat)";
-        }
-
-        const dateTimeString = `${filterDateVal}T${timeVal}:00`;
-        const finalDate = new Date(dateTimeString);
-
-        try {
-            await addDoc(collection(db, "teacher_attendance"), { name: name.toUpperCase(), status: status, timestamp: Timestamp.fromDate(finalDate) });
-            alert(`Rekod disimpan: ${status}`);
-            closeModal('pinModal');
-        } catch(e) { alert("Ralat Simpan: " + e.message); }
-    }
-
-    window.confirmDeleteUser = async (id, name) => {
-        if (prompt(`Taip 'PADAM' untuk memadam rekod guru ${name} daripada koleksi teachers. Rekod kehadiran lampau tidak dipadam. Taip PADAM untuk meneruskan:`) !== 'PADAM') return;
-        try {
-            await deleteDoc(doc(db, "teachers", id));
-            alert("Rekod guru berjaya dipadam daripada master data.");
-        } catch (error) {
-            console.error(error);
-            alert("Gagal memadam guru: " + error.message);
-        }
+    window.deleteAttendanceRecord = (recordId, name) => {
+        if (!confirm(`Padam rekod kehadiran ${name} pada tarikh yang dipilih?`)) return;
+        openAdminAuthModal('Padam Rekod Kehadiran', 'Sahkan akaun Super Admin untuk memadam rekod ini.', async () => {
+            await deleteDoc(doc(db, 'teacher_attendance', recordId));
+            alert('Rekod kehadiran berjaya dipadam.');
+        });
     };
 
 // ---------------------------------------------------------
@@ -785,23 +763,8 @@ async function renderCalendarAsync() {
         const table = document.getElementById("reportTable");
         XLSX.writeFile(XLSX.utils.table_to_book(table), `Laporan_Kehadiran.xlsx`);
     };
-    window.handleLogin = async () => { 
-        const email = document.getElementById('loginEmail').value;
-        const pass = document.getElementById('loginPass').value;
-        try { await signInWithEmailAndPassword(auth, email, pass); } catch(e) { alert("Login Gagal!"); } 
-    };
-    window.handleLogout = () => signOut(auth);
-
-    onAuthStateChanged(auth, u => {
-        if (u) { 
-            document.getElementById('loginSection').style.display = 'none'; 
-            document.getElementById('adminContent').style.display = 'block'; 
-            initAdmin();
-        } else { 
-            document.getElementById('loginSection').style.display = 'block'; 
-            document.getElementById('adminContent').style.display = 'none'; 
-        }
-    });
+    // Paparan analisis sentiasa boleh dibuka; pengesahan diminta semula pada setiap tindakan tulis.
+    initAdmin();
 </script>
 </body>
 </html>
