@@ -588,11 +588,11 @@ function checkIsLate(timeStr, role) {
             if (signedInUser.uid !== 'D8GZldakKoV8wB6PJSL7vOTnlmy1') {
                 throw new Error('Akaun ini bukan UID Super Admin eHADIR yang dibenarkan.');
             }
-            const adminSnap = await getDoc(doc(db, 'ehadir_admins', signedInUser.uid));
-            if (!adminSnap.exists()) throw new Error('Rekod ehadir_admins untuk UID ini belum didaftarkan.');
+            const adminSnap = await getDoc(doc(db, 'user_access', signedInUser.uid));
+            if (!adminSnap.exists()) throw new Error('Rekod user_access untuk UID Super Admin ini belum didaftarkan.');
             const adminData = adminSnap.data();
             if (String(adminData.role || '').toLowerCase() !== 'super_admin' || String(adminData.status || '').toLowerCase() !== 'active') {
-                throw new Error('Akaun tidak mempunyai peranan Super Admin aktif.');
+                throw new Error('Rekod user_access tidak menetapkan role=super_admin dan status=active.');
             }
             await operation(signedInUser);
             document.getElementById('pinModal').style.display = 'none';
