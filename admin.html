@@ -89,6 +89,13 @@
     </div>
 </div>
 
+<div id="staffUpdateModal" class="modal-overlay" style="display:none;z-index:10050;"><div class="modal-content" style="width:390px;max-width:92vw;">
+<h3 style="margin:0 0 8px;">Pengesahan Super Admin SAGE 2.0</h3><p style="font-size:.82rem;color:#64748b;">Sahkan akaun portal-8368 untuk mengemas kini senarai guru.</p>
+<label style="font-size:.75rem;font-weight:700;">E-MEL SUPER ADMIN</label><input id="staffAdminEmail" type="email" class="login-input" autocomplete="username" placeholder="E-mel Super Admin">
+<label style="font-size:.75rem;font-weight:700;">KATA LALUAN</label><input id="staffAdminPassword" type="password" class="login-input" autocomplete="current-password" placeholder="Kata laluan">
+<div id="staffUpdateMessage" role="status" style="font-size:.8rem;margin:8px 0;color:var(--danger);"></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;"><button id="cancelStaffUpdateBtn" class="btn btn-outline" type="button">Batal</button><button id="confirmStaffUpdateBtn" class="btn" type="button">Sahkan & Kemaskini</button></div>
+</div></div>
 <div id="pinModal" class="modal-overlay">
     <div class="modal-content" style="width:380px; max-width:92vw;">
         <h3 id="modalTitle" style="margin:0 0 10px 0;">Pengesahan Super Admin</h3>
@@ -154,12 +161,14 @@
             <span style="font-weight: 800; font-size: 1.1rem;">E-HADIR <span style="color:var(--accent)">PRO</span></span>
         </div>
         <div style="display:flex; gap:10px;">
+            <button id="refreshStaffBtn" class="btn btn-outline" type="button">👥 Kemaskini Staf</button>
             <button onclick="toggleTheme()" class="btn btn-outline">🌓</button>
             
         </div>
     </div>
 
-    <div class="main-container">
+    <div id="staffCacheStatus" style="padding:8px 16px;font-size:.72rem;color:var(--text);background:var(--card);border-bottom:1px solid var(--border);">Memeriksa senarai staf tersimpan…</div>
+<div class="main-container">
         <div style="display: flex; flex-direction: column; gap: 20px;">
             <div class="card">
                 <h2>🔍 Carian & Arkib</h2>
@@ -234,6 +243,21 @@ const firebaseConfig = {
     const db = getFirestore(app);
     const auth = getAuth(app);
 
+    // SAGE 2.0 Master Data project: authoritative teacher directory.
+    const portalFirebaseConfig = {
+      apiKey: "AIzaSyCwh99Ui4KPXgC-W-CpCg-edYnHN3aVmrk",
+      authDomain: "portal-8368.firebaseapp.com",
+      projectId: "portal-8368",
+      storageBucket: "portal-8368.firebasestorage.app",
+      messagingSenderId: "150403488308",
+      appId: "1:150403488308:web:fac9b3c52dcd9975130861"
+    };
+    const portalApp = initializeApp(portalFirebaseConfig, "eHadirPortalMaster");
+    const portalDb = getFirestore(portalApp);
+    const portalAuth = getAuth(portalApp);
+    const STAFF_CACHE_KEY = "ehadir_staff_master_portal_v1";
+    const PORTAL_SUPER_ADMIN_UID = "qglHJBgVSOh9WM3kAVc0EvY2QmF2";
+
 
     let allUsers = [];
     let currentAttendance = {}; 
@@ -257,22 +281,56 @@ const firebaseConfig = {
         } catch (err) { console.error("Ralat Kamera:", err); }
     }
 
-    function startDataListeners() {
-        onSnapshot(collection(db, "teachers"), (snap) => {
-            allUsers = snap.docs.map(d => {
-                const raw = d.data();
-                return {
-                    id: d.id,
-                    ...raw,
-                    name: String(raw["NAMA GURU"] || raw.NAMA || raw.name || "Tanpa Nama").trim().toUpperCase(),
-                    role: String(raw.PERANAN || raw.role || "GURU").trim().toUpperCase(),
-                    accessCode: String(raw["KATA LALUAN"] || raw.accessCode || raw.PIN || "").trim()
-                };
-            });
-            allUsers.sort((a, b) => a.name.localeCompare(b.name));
-            loadAttendanceForDate(); 
-            // Also refresh analysis if currently visible, but keeping it manual is safer
-        });
+    function normalizePortalTeachers(snapshot) {
+        return snapshot.docs.map(d => {
+            const raw=d.data();
+            const name=String(raw["NAMA GURU"]||raw.NAMA||raw.name||raw.fullName||raw.displayName||raw.nama||"").trim().toUpperCase();
+            const email=String(raw.email||raw.emailAddress||"").trim().toLowerCase();
+            const role=String(raw.PERANAN||raw.role||raw.category||"GURU").trim().toUpperCase();
+            return {id:d.id,...raw,name,role,email,accessCode:""};
+        }).filter(user=>{
+            const n=String(user.name||"").trim().toUpperCase(),e=String(user.email||"").trim().toLowerCase();
+            return n&&n!=="SK ABANG GESA"&&e!=="sekolah-8368@moe-dl.edu.my";
+        }).sort((a,b)=>a.name.localeCompare(b.name,"ms"));
+    }
+    function applyStaffList(users,updatedAt,sourceLabel){
+        allUsers=Array.isArray(users)?users:[];
+        const status=document.getElementById("staffCacheStatus");
+        if(status)status.textContent=allUsers.length?`Senarai ${allUsers.length} staf · Dikemas kini ${new Date(updatedAt).toLocaleString("ms-MY")} · ${sourceLabel}`:"Senarai staf belum tersedia. Super Admin perlu mengemas kini senarai.";
+        loadAttendanceForDate();
+    }
+    function startDataListeners(){
+        try{
+            const cached=JSON.parse(localStorage.getItem(STAFF_CACHE_KEY)||"null");
+            if(cached&&Array.isArray(cached.users)&&cached.users.length)applyStaffList(cached.users,cached.updatedAt||Date.now(),"cache pelayar");
+            else applyStaffList([],Date.now(),"belum dikemas kini");
+        }catch(e){console.warn("Cache senarai staf tidak sah:",e);applyStaffList([],Date.now(),"cache tidak sah");}
+    }
+    async function updateStaffMasterList(){
+        const email=document.getElementById("staffAdminEmail").value.trim(),password=document.getElementById("staffAdminPassword").value;
+        const message=document.getElementById("staffUpdateMessage"),button=document.getElementById("confirmStaffUpdateBtn");
+        if(!email||!password){message.textContent="Masukkan e-mel dan kata laluan Super Admin.";return;}
+        button.disabled=true;button.textContent="Mengesahkan…";message.textContent="";
+        try{
+            const credential=await signInWithEmailAndPassword(portalAuth,email,password),user=credential.user;
+            if(user.uid!==PORTAL_SUPER_ADMIN_UID)throw new Error("UID akaun ini bukan UID Super Admin SAGE 2.0 yang dibenarkan.");
+            const accessSnap=await getDoc(doc(portalDb,"user_access",user.uid));
+            if(!accessSnap.exists())throw new Error("Rekod user_access Super Admin tidak ditemui.");
+            const access=accessSnap.data();
+            const role=String(access.role||"").trim().toLowerCase().replace(/[\\s-]+/g,"_");
+            const status=String(access.status||"").trim().toLowerCase();
+            if(role!=="super_admin"||status!=="active")throw new Error("Akaun tidak mempunyai peranan Super Admin aktif dalam portal-8368.");
+            message.textContent="Akses disahkan. Membaca senarai guru…";
+            const teacherSnap=await getDocs(collection(portalDb,"teachers")),users=normalizePortalTeachers(teacherSnap);
+            if(!users.length)throw new Error("Koleksi teachers kosong atau medan nama tidak dikenal pasti.");
+            const updatedAt=Date.now();
+            localStorage.setItem(STAFF_CACHE_KEY,JSON.stringify({users,updatedAt,projectId:"portal-8368",count:users.length}));
+            applyStaffList(users,updatedAt,"portal-8368");
+            message.style.color="var(--success)";message.textContent=`Berjaya. ${users.length} staf disimpan pada pelayar ini.`;
+            document.getElementById("staffAdminPassword").value="";
+            setTimeout(()=>{document.getElementById("staffUpdateModal").style.display="none";message.style.color="var(--danger)";},900);
+        }catch(error){console.error("Kemaskini Master Data staf gagal:",error);message.textContent=error.message||"Kemaskini senarai staf gagal.";}
+        finally{try{if(portalAuth.currentUser)await signOut(portalAuth);}catch(e){console.warn("Sign out portal:",e);}button.disabled=false;button.textContent="Sahkan & Kemaskini";}
     }
 
     window.loadAttendanceForDate = () => {
@@ -791,6 +849,10 @@ async function renderCalendarAsync() {
         XLSX.writeFile(XLSX.utils.table_to_book(table), `Laporan_Kehadiran.xlsx`);
     };
     // Paparan analisis sentiasa boleh dibuka; pengesahan diminta semula pada setiap tindakan tulis.
+    document.getElementById("refreshStaffBtn")?.addEventListener("click",()=>{document.getElementById("staffUpdateModal").style.display="flex";document.getElementById("staffAdminEmail").focus();});
+    document.getElementById("cancelStaffUpdateBtn")?.addEventListener("click",()=>{document.getElementById("staffUpdateModal").style.display="none";document.getElementById("staffAdminPassword").value="";document.getElementById("staffUpdateMessage").textContent="";});
+    document.getElementById("confirmStaffUpdateBtn")?.addEventListener("click",updateStaffMasterList);
+    document.getElementById("staffUpdateModal")?.addEventListener("click",e=>{if(e.target.id==="staffUpdateModal")document.getElementById("cancelStaffUpdateBtn").click();});
     initAdmin();
 </script>
 </body>
