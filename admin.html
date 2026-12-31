@@ -601,8 +601,8 @@ function checkIsLate(timeStr, role) {
                 throw new Error('Rekod ehadir_admins untuk UID Super Admin ini tidak ditemui.');
             }
             const adminData = adminSnap.data();
-            const normalizedRole = String(adminData.role ?? '').normalize('NFKC').trim().toLowerCase().replace(/[\\s_-]+/g, '');
-            const normalizedStatus = String(adminData.status ?? '').normalize('NFKC').trim().toLowerCase().replace(/[\\s_-]+/g, '');
+            const normalizedRole = String(adminData.role ?? '').normalize('NFKC').trim().toLowerCase().split(/[-_ ]+/).join('');
+            const normalizedStatus = String(adminData.status ?? '').normalize('NFKC').trim().toLowerCase();
             const registeredEmail = String(adminData.email ?? '').trim().toLowerCase();
 
             if (normalizedRole !== 'superadmin' || normalizedStatus !== 'active') {
