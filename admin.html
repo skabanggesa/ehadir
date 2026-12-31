@@ -234,6 +234,7 @@ const firebaseConfig = {
     const db = getFirestore(app);
     const auth = getAuth(app);
 
+
     let allUsers = [];
     let currentAttendance = {}; 
     let unsubscribeAttendance = null; 
@@ -574,36 +575,54 @@ function checkIsLate(timeStr, role) {
     let pendingAdminOperation = null;
 
     async function withSuperAdminAuth(operation) {
+        const message = document.getElementById('adminAuthMessage');
+        const button = document.getElementById('pinSubmitBtn');
         const email = document.getElementById('adminAuthEmail').value.trim();
         const password = document.getElementById('adminAuthPassword').value;
-        const message = document.getElementById('adminAuthMessage');
         message.textContent = '';
-        if (!email || !password) { message.textContent = 'Masukkan e-mel dan kata laluan.'; return; }
-        const button = document.getElementById('pinSubmitBtn');
-        button.disabled = true; button.textContent = 'Mengesahkan...';
-        let signedInUser = null;
+        if (!email || !password) {
+            message.textContent = 'Masukkan e-mel dan kata laluan Super Admin.';
+            return;
+        }
+        button.disabled = true;
+        button.textContent = 'Mengesahkan…';
         try {
+            // Authenticate against the panitia-5be3a project used by eHADIR.
             const credential = await signInWithEmailAndPassword(auth, email, password);
-            signedInUser = credential.user;
-            if (signedInUser.uid !== 'D8GZldakKoV8wB6PJSL7vOTnlmy1') {
-                throw new Error('Akaun ini bukan UID Super Admin eHADIR yang dibenarkan.');
+            const adminUser = credential.user;
+
+            // The approved eHADIR Super Admin UID is stored in panitia-5be3a/ehadir_admins.
+            if (adminUser.uid !== 'D8GZldakKoV8wB6PJSL7vOTnlmy1') {
+                throw new Error('UID akaun ini bukan UID Super Admin eHADIR yang dibenarkan.');
             }
-            const adminSnap = await getDoc(doc(db, 'user_access', signedInUser.uid));
-            if (!adminSnap.exists()) throw new Error('Rekod user_access untuk UID Super Admin ini belum didaftarkan.');
+
+            const adminSnap = await getDoc(doc(db, 'ehadir_admins', adminUser.uid));
+            if (!adminSnap.exists()) {
+                throw new Error('Rekod ehadir_admins untuk UID Super Admin ini tidak ditemui.');
+            }
             const adminData = adminSnap.data();
-            if (String(adminData.role || '').toLowerCase() !== 'super_admin' || String(adminData.status || '').toLowerCase() !== 'active') {
-                throw new Error('Rekod user_access tidak menetapkan role=super_admin dan status=active.');
+            const normalizedRole = String(adminData.role || '').trim().toLowerCase().replace(/[\\s-]+/g, '_');
+            const normalizedStatus = String(adminData.status || '').trim().toLowerCase();
+            const registeredEmail = String(adminData.email || '').trim().toLowerCase();
+
+            if (normalizedRole !== 'super_admin' || normalizedStatus !== 'active') {
+                throw new Error('Rekod ehadir_admins mesti mempunyai role “super admin” dan status “active”.');
             }
-            await operation(signedInUser);
+            if (registeredEmail && registeredEmail !== email.toLowerCase()) {
+                throw new Error('E-mel akaun Firebase tidak sepadan dengan e-mel dalam ehadir_admins.');
+            }
+
+            await operation(adminUser);
             document.getElementById('pinModal').style.display = 'none';
             document.getElementById('adminAuthPassword').value = '';
-            document.getElementById('adminAuthMessage').textContent = '';
+            message.textContent = '';
         } catch (error) {
-            console.error('Pengesahan/tindakan admin gagal:', error);
+            console.error('Pengesahan/tindakan Super Admin eHADIR gagal:', error);
             message.textContent = error.message || 'Pengesahan gagal.';
         } finally {
             try { if (auth.currentUser) await signOut(auth); } catch (e) { console.warn(e); }
-            button.disabled = false; button.textContent = 'Sahkan & Teruskan';
+            button.disabled = false;
+            button.textContent = 'Sahkan & Teruskan';
         }
     }
 
