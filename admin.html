@@ -252,11 +252,22 @@ const firebaseConfig = {
       messagingSenderId: "150403488308",
       appId: "1:150403488308:web:fac9b3c52dcd9975130861"
     };
-    const portalApp = initializeApp(portalFirebaseConfig, "eHadirPortalMaster");
-    const portalDb = getFirestore(portalApp);
-    const portalAuth = getAuth(portalApp);
-    const STAFF_CACHE_KEY = "ehadir_staff_master_portal_v1";
-    const PORTAL_SUPER_ADMIN_UID = "qglHJBgVSOh9WM3kAVc0EvY2QmF2";
+const portalApp = initializeApp(portalFirebaseConfig, "eHadirPortalMaster");
+const portalDb = getFirestore(portalApp);
+const portalAuth = getAuth(portalApp);
+
+const STAFF_CACHE_KEY = "ehadir_staff_master_portal_v1";
+const PORTAL_SUPER_ADMIN_UID = "qglHJBgVSOh9WM3kAVc0EvY2QmF2";
+
+// DEBUG sementara
+window.__ehadirPortalAuth = portalAuth;
+window.__ehadirPortalDb = portalDb;
+
+console.log("SAGE PORTAL DEBUG READY", {
+    projectId: portalApp.options.projectId,
+    authReady: !!portalAuth,
+    firestoreReady: !!portalDb
+});
 
 
     let allUsers = [];
