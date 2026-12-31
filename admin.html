@@ -601,12 +601,20 @@ function checkIsLate(timeStr, role) {
                 throw new Error('Rekod ehadir_admins untuk UID Super Admin ini tidak ditemui.');
             }
             const adminData = adminSnap.data();
-            const normalizedRole = String(adminData.role || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
-            const normalizedStatus = String(adminData.status || '').trim().toLowerCase();
-            const registeredEmail = String(adminData.email || '').trim().toLowerCase();
+            const normalizedRole = String(adminData.role ?? '').normalize('NFKC').trim().toLowerCase().replace(/[\\s_-]+/g, '');
+            const normalizedStatus = String(adminData.status ?? '').normalize('NFKC').trim().toLowerCase().replace(/[\\s_-]+/g, '');
+            const registeredEmail = String(adminData.email ?? '').trim().toLowerCase();
 
-            if (normalizedRole !== 'super_admin' || normalizedStatus !== 'active') {
-                throw new Error('Rekod ehadir_admins mesti mempunyai role “super admin” dan status “active”.');
+            if (normalizedRole !== 'superadmin' || normalizedStatus !== 'active') {
+                console.error('Nilai role/status yang gagal:', {
+                    roleRaw: adminData.role,
+                    roleNormalized: normalizedRole,
+                    statusRaw: adminData.status,
+                    statusNormalized: normalizedStatus,
+                    documentId: adminSnap.id,
+                    projectId: db.app.options.projectId
+                });
+                throw new Error('Pengesahan peranan gagal. Semak nilai role/status dalam Console.');
             }
             if (registeredEmail && registeredEmail !== email.toLowerCase()) {
                 throw new Error('E-mel akaun Firebase tidak sepadan dengan e-mel dalam ehadir_admins.');
