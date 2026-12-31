@@ -259,15 +259,6 @@ const portalAuth = getAuth(portalApp);
 const STAFF_CACHE_KEY = "ehadir_staff_master_portal_v1";
 const PORTAL_SUPER_ADMIN_UID = "qglHJBgVSOh9WM3kAVc0EvY2QmF2";
 
-// DEBUG sementara
-window.__ehadirPortalAuth = portalAuth;
-window.__ehadirPortalDb = portalDb;
-
-console.log("SAGE PORTAL DEBUG READY", {
-    projectId: portalApp.options.projectId,
-    authReady: !!portalAuth,
-    firestoreReady: !!portalDb
-});
 
 
     let allUsers = [];
@@ -328,9 +319,35 @@ console.log("SAGE PORTAL DEBUG READY", {
             const accessSnap=await getDoc(doc(portalDb,"user_access",user.uid));
             if(!accessSnap.exists())throw new Error("Rekod user_access Super Admin tidak ditemui.");
             const access=accessSnap.data();
-            const role=String(access.role||"").trim().toLowerCase().replace(/[\\s-]+/g,"_");
-            const status=String(access.status||"").trim().toLowerCase();
-            if(role!=="super_admin"||status!=="active")throw new Error("Akaun tidak mempunyai peranan Super Admin aktif dalam portal-8368.");
+            // Semak medan identiti, peranan dan status dalam portal-8368/user_access/{UID}.
+            const role = String(access.role ?? "")
+                .normalize("NFKC")
+                .trim()
+                .toLowerCase()
+                .split(/[-_ ]+/)
+                .join("");
+            const status = String(access.status ?? "")
+                .normalize("NFKC")
+                .trim()
+                .toLowerCase();
+            const registeredUserId = String(access.userId ?? "").trim();
+
+            console.log("SAGE 2.0 Super Admin verification:", {
+                authUID: user.uid,
+                documentID: accessSnap.id,
+                userIdInDocument: registeredUserId,
+                roleRaw: access.role,
+                roleNormalized: role,
+                statusRaw: access.status,
+                statusNormalized: status
+            });
+
+            if (registeredUserId && registeredUserId !== user.uid) {
+                throw new Error("Medan userId dalam user_access tidak sepadan dengan UID akaun.");
+            }
+            if (role !== "superadmin" || status !== "active") {
+                throw new Error("Akaun tidak mempunyai peranan Super Admin aktif dalam portal-8368.");
+            }
             message.textContent="Akses disahkan. Membaca senarai guru…";
             const teacherSnap=await getDocs(collection(portalDb,"teachers")),users=normalizePortalTeachers(teacherSnap);
             if(!users.length)throw new Error("Koleksi teachers kosong atau medan nama tidak dikenal pasti.");
